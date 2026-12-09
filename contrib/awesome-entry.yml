@@ -7,3 +7,5 @@ description:
   en: Flutter and Dart development for DeepSeek Harness, with entry, UI, testing, release and HarmonyOS skills plus a Flutter agent preset wired to the Dart and HarmonyOS MCP servers.
   zh: 给 DeepSeek Harness 的 Flutter / Dart 开发包：入口、界面、测试、发布、鸿蒙五个技能，外加一个预接 Dart 与 HarmonyOS MCP 的 Flutter 预设。
 icon: https://raw.githubusercontent.com/anrongjie/dsh-flutter-plugin/main/assets/icon-180.png
+# 可选：不发 npm 时指向 GitHub Release 里的 tgz（不需要 npm 账号）
+tarball: https://github.com/anrongjie/dsh-flutter-plugin/releases/download/v0.1.0/dsh-flutter-plugin-0.1.0.tgz
