@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Flutter 跨平台",
+    "description": "五个 Flutter 技能（日常开发、界面、测试、发布、鸿蒙）加一份 Flutter 开发预设；预设内置 Dart MCP 与 harmonyos-mcp，技能对所有会话可见。",
+    "detail": "docs/DETAIL.md"
+  }
+}

@@ -1,0 +1,9 @@
+# 复制到 awesome-dsh-plugin 仓库的 data/plugins/anrongjie__dsh-flutter-plugin.yml
+# 提 PR 前确认：仓库已公开满 1 天、带 topic dsh-plugin、assets/icon-180.png 已推到 main。
+url: https://github.com/anrongjie/dsh-flutter-plugin
+name: anrongjie/dsh-flutter-plugin
+category: skill
+description:
+  en: Flutter and Dart development for DeepSeek Harness, with entry, UI, testing, release and HarmonyOS skills plus a Flutter agent preset wired to the Dart and HarmonyOS MCP servers.
+  zh: 给 DeepSeek Harness 的 Flutter / Dart 开发包：入口、界面、测试、发布、鸿蒙五个技能，外加一个预接 Dart 与 HarmonyOS MCP 的 Flutter 预设。
+icon: https://raw.githubusercontent.com/anrongjie/dsh-flutter-plugin/main/assets/icon-180.png

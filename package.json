@@ -1,0 +1,53 @@
+{
+  "name": "dsh-flutter-plugin",
+  "version": "0.1.0",
+  "description": "Flutter and Dart development for DeepSeek Harness: entry, UI, testing, release and HarmonyOS skills plus the bundled Dart and Flutter skill packs, and a Flutter agent preset wired to the Dart and HarmonyOS MCP servers.",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/anrongjie/dsh-flutter-plugin.git"
+  },
+  "homepage": "https://github.com/anrongjie/dsh-flutter-plugin#readme",
+  "bugs": {
+    "url": "https://github.com/anrongjie/dsh-flutter-plugin/issues"
+  },
+  "license": "MIT",
+  "author": "anrongjie",
+  "type": "module",
+  "main": "lib/index.js",
+  "exports": {
+    ".": "./lib/index.js",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./package.json": "./package.json",
+    "./icon": "./icon.svg",
+    "./locale/*.json": "./locale/*.json"
+  },
+  "icon": "./icon.svg",
+  "files": [
+    "lib",
+    "skills",
+    "cordis.patch.yml",
+    "locale/zh.json",
+    "locale/en.json",
+    "icon.svg",
+    "assets",
+    "docs",
+    "README.md"
+  ],
+  "keywords": [
+    "dsh-plugin",
+    "deepseek-harness",
+    "dsh",
+    "flutter",
+    "dart",
+    "harmonyos",
+    "skills"
+  ],
+  "engines": {
+    "node": ">=22.19.0"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  }
+}

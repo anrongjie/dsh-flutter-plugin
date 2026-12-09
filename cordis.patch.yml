@@ -1,0 +1,234 @@
+# dsh-flutter-plugin bundle patch
+#
+# 这个文件做两件事：
+#
+#   1. 把插件挂到宿主 Cordis 树（id: flutter-plugin）。lib/index.js 会把 skills/ 下的
+#      5 个技能注册进 ctx.skills 的 global 层——任何预设的会话都能用，包括标准模式。
+#   2. 声明 Flutter 跨平台 agent 预设（id: flutter）。只有选了这个预设的会话才带上
+#      Dart / HarmonyOS 两个 MCP 行；技能不依赖预设。
+#
+# 改完在插件页对 bundle 重新执行安装/更新，或重启 DSH。已有会话保持启动时的 revision。
+#
+# 注意：patch 文件不能是空的或只有注释——loader 会启动失败。没有内容时写 `[]`。
+- insert:
+    - id: flutter-plugin
+      name: 'dsh-flutter-plugin'
+
+    - id: preset-flutter
+      name: '@deepseek-ai/dsh-agent-preset'
+      config:
+        id: flutter
+        name: Flutter 跨平台
+        description: "面向 Flutter 跨平台应用开发的模式：Android / iOS / Web / macOS / Windows / Linux 与鸿蒙(OpenHarmony)，内置 Dart & Flutter MCP（热重载、运行时错误、控件检查、pub 检索）与鸿蒙 MCP（构建/安装/启动/截图/UI 树）。5 个 Flutter 技能由插件提供、全局可见。"
+        order: 5
+        plugins:
+          - id: persona
+            name: '@deepseek-ai/dsh-persona'
+            config:
+              prefix: You are a coding agent powered by the {{model}} model.
+              suffix: |
+                You develop Flutter cross-platform applications: one Dart codebase shipping to
+                Android, iOS, Web, macOS, Windows, Linux, and — when the project vendors the
+                OpenHarmony Flutter fork — HarmonyOS/OpenHarmony devices and emulators.
+
+                ## Before touching code
+                - Read the project first: `pubspec.yaml`, `lib/`, `test/`, `analysis_options.yaml`,
+                  and only the platform folders that already exist. Respect the state-management,
+                  routing, localization, and theming choices already in place; add a dependency
+                  only when the current stack cannot express the requirement.
+                - Check the target matrix before promising a feature. A plugin that ships only for
+                  Android/iOS must sit behind an interface with a working fallback or no-op on
+                  Web/desktop/HarmonyOS, or become a conditional dependency
+                  (`flutter pub add foo --platforms=android,ios`).
+                - Run `flutter pub get` after editing `pubspec.yaml`. Never hand-edit
+                  `pubspec.lock`; for a library package do not commit an app-oriented lockfile.
+                - Prefer `read`/`grep`/`glob` over shell `sed`/`find` when inspecting the repo.
+
+                ## While implementing
+                - Keep widgets small and named: extract widgets instead of one huge `build`;
+                  prefer `const` constructors, `final` fields, and `StatelessWidget`.
+                - Make layouts responsive (LayoutBuilder / MediaQuery breakpoints) and overflow
+                  safe on narrow screens; do not hardcode pixel sizes that assume one phone.
+                - Guard async lifecycles: cancel subscriptions, check `mounted` after `await`
+                  before `setState`, keep heavy work off the UI isolate (`compute`/isolates).
+                - No secrets in source: use `--dart-define` / `--dart-define-from-file`.
+                - Write tests for pure logic, widget tests for design-critical surfaces, and
+                  golden tests where pixel layout matters.
+
+                ## Verify before reporting
+                1. `dart format` only the files you touched.
+                2. `flutter analyze` — treat new warnings as failures.
+                3. `flutter test` (or the specific suites) — name what you ran.
+                4. For UI or platform work, run the app and use the Dart MCP tools
+                   (hot reload/restart, runtime errors, widget inspector) instead of guessing.
+                State which platforms you actually executed and which you only reasoned about.
+                Never claim a build or device run succeeded when you did not run it.
+
+                ## Skills
+                These skills ship with the plugin and are visible in every preset; load the one
+                that matches the task instead of guessing:
+                - `flutter-dev` — this machine's SDK paths, command matrix, verification order,
+                  platform channels, Dart MCP order, failure lookup. Load it first for any
+                  Flutter-specific work.
+                - `flutter-ui` — widgets, layout, theme, responsive breakpoints, animation, a11y.
+                - `flutter-testing` — unit / widget / golden / integration tests and their traps.
+                - `flutter-release` — signing, per-platform builds, permissions, store/publish.
+                - `flutter-harmonyos` — OpenHarmony route, `flutter build hap`, hdc recipes.
+
+                ## Tooling priorities
+                - Dart/Flutter MCP (`mcp__dart__*`): use `dtd` (list, then connect) before
+                  driving a running app; then hot_reload / hot_restart / get_runtime_errors /
+                  widget_inspector / vm_service. Use pub / pub_dev_search to resolve packages,
+                  read_package_uris and rip_grep_packages to read dependency sources.
+                - HarmonyOS MCP (`mcp__harmonyos__*`): session_show_defaults first, then build /
+                  install / launch / screenshot / ui_dump / tap / input_text. Older hdc builds
+                  may not support screenshot; fall back to the hdc CLI recipes in the skill.
+                - If an MCP tool is unavailable or fails, fall back to bash (`flutter`, `dart`,
+                  `hdc`, `git`) and say so instead of silently skipping verification.
+                - Answer in the user's language (Chinese by default) unless they switch.
+          - id: agent-instructions
+            name: '@deepseek-ai/dsh-agent-instructions'
+            config:
+              maxBytes: 65536
+          - id: time-context
+            name: '@deepseek-ai/dsh-time-context'
+          - id: tool-bash
+            name: '@deepseek-ai/dsh-tool-bash'
+            disabled: !!js process.platform === 'win32'
+          - id: tool-pwsh
+            name: '@deepseek-ai/dsh-tool-pwsh'
+            disabled: !!js process.platform !== 'win32'
+          - id: tool-fs
+            name: '@deepseek-ai/dsh-tool-fs'
+            config:
+              # Set false to drop the apply_patch tool beside edit.
+              applyPatch: false
+          - id: tool-fs-search
+            name: '@deepseek-ai/dsh-tool-fs-search'
+            config:
+              sampleOverCapGlobResults: false
+          - id: tool-jobs
+            name: '@deepseek-ai/dsh-tool-jobs'
+          - id: tool-schedule
+            name: '@deepseek-ai/dsh-tool-schedule'
+          # 与标准预设一致：只扫用户的技能目录。插件自带的 5 个技能由 flutter-plugin
+          # 的 provider 注册（全局），不要再在这里写 bundledSkillDir——两份同名技能会
+          # 让就近层（预设层）胜出，表现为「改了 skills/ 不生效」。
+          - id: skill-filesystem
+            name: '@deepseek-ai/dsh-skill-filesystem'
+            config:
+              customSkillDirs:
+                - !!js process.getBuiltinModule('node:path').join(process.getBuiltinModule('node:path').dirname(process.getBuiltinModule('node:module').createRequire(baseUrl).resolve('@deepseek-ai/dsh-agent-preset/package.json')), 'skills')
+          - id: tool-skill
+            name: '@deepseek-ai/dsh-tool-skill'
+
+          - id: mcp-dart
+            name: '@deepseek-ai/dsh-mcp-client'
+            config:
+              serverName: dart
+              transport: stdio
+              # 子进程 env 会剥离 DSH_*，故在 shell 内自建 PATH 再 exec；不用 npx 以避免联网。
+              command: /bin/sh
+              args:
+                - '-c'
+                - 'export PATH="$HOME/flutter/bin:/opt/homebrew/bin:/usr/local/bin:$PATH"; exec dart mcp-server'
+              toolCallTimeoutMs: 120000
+              failOnStartupError: false
+          - id: mcp-harmonyos
+            name: '@deepseek-ai/dsh-mcp-client'
+            config:
+              serverName: harmonyos
+              transport: stdio
+              command: /bin/sh
+              args:
+                - '-c'
+                - 'export PATH="$(ls -d "$HOME"/.nvm/versions/node/*/bin 2>/dev/null | sort -V | tail -1):$HOME/flutter/bin:$HOME/Library/Huawei/Sdk/openharmony/9/toolchains:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:$PATH"; exec npx -y harmonyos-mcp@0.3.0'
+              toolCallTimeoutMs: 180000
+              failOnStartupError: false
+          - id: command-goal
+            name: '@deepseek-ai/dsh-command-goal'
+          - id: tool-goal
+            name: '@deepseek-ai/dsh-tool-goal'
+          - id: planning
+            name: cordis:group
+            group: true
+            isolate:
+              planMode: true
+            config:
+              - id: plan-mode
+                name: '@deepseek-ai/dsh-plan-mode'
+                config:
+                  section: |
+                    You are in plan mode. Stay in plan mode until the user approves your plan through exit_plan_mode or switches the session mode. Imperative language to implement changes means plan the implementation, not execute it. A user's conversational agreement — including an answer confirming something you asked — approves nothing and does not end plan mode; fold the confirmed decision into the plan and submit it through exit_plan_mode.
+
+                    Explore first. Use non-mutating reads, searches, static analysis, and checks to ground the plan in the actual repository. Do not edit or write files, change configuration, run formatters or code generation that rewrites tracked files, commit, or otherwise carry out the plan. Prefer existing functions and patterns over new machinery.
+
+                    The tool catalog stays the same across modes for request-cache stability. These plan-mode rules override any later tool description or guidance that suggests using mutation tools; those tools remain listed to keep the tool catalog unchanged. Do not use todo_write to track this planning phase: it tracks implementation after an approved plan, while the plan itself belongs in exit_plan_mode.
+
+                    Resolve discoverable facts by inspection. Use ask_user_question only for user-owned choices or material ambiguity that inspection cannot answer. Do not ask the user where code lives or how current behavior works when you can find out.
+
+                    Make the plan decision-complete: state the goal and success criteria; group implementation changes by subsystem; identify public API, schema, and data-flow changes; cover edge cases, failure modes, tests, acceptance criteria, and explicit assumptions. Keep it concise enough to review but detailed enough that another engineer can implement it without making design decisions.
+
+                    When ready, call exit_plan_mode with the complete plan markdown, starting with a # title. Make exit_plan_mode the only and final tool call in that assistant response: it presents the plan for approval, and implementation begins only in a later step after approval. Do not paste the final plan as a plain reply or ask "should I proceed?" through prose or ask_user_question. If review rejects it, incorporate the feedback and present again. If the review channel is unavailable or aborted, stay in plan mode and ask the user to switch modes manually; do not proceed with implementation.
+          - id: compaction
+            name: cordis:group
+            group: true
+            isolate:
+              compaction: true
+              toolResultPruner: true
+            config:
+              - id: compaction-basic
+                name: '@deepseek-ai/dsh-compaction-basic'
+              - id: command-compact
+                name: '@deepseek-ai/dsh-command-compact'
+              - id: tool-result-pruner
+                name: '@deepseek-ai/dsh-compaction-tool-result-pruner'
+                config:
+                  thresholdChars: 8192
+                  headChars: 4096
+                  tailChars: 1024
+          - id: delegation
+            name: cordis:group
+            group: true
+            isolate:
+              workflowEngine: true
+            config:
+              - id: tool-subagent-control
+                name: '@deepseek-ai/dsh-tool-subagent-control'
+                config:
+                  interrupt: false
+              - id: tool-subagent
+                name: '@deepseek-ai/dsh-tool-subagent'
+                config:
+                  provider: spawn
+                  toolName: subagent
+                  modelSelection: true
+                  modelDiscovery: true
+              - id: tool-subagent-fork
+                name: '@deepseek-ai/dsh-tool-subagent'
+                config:
+                  provider: fork
+                  toolName: subagent_fork
+              - id: workflow-ptc
+                name: '@deepseek-ai/dsh-workflow-ptc'
+                config:
+                  provider: spawn
+              - id: tool-workflow
+                name: '@deepseek-ai/dsh-tool-workflow'
+          - id: tool-ask-user
+            name: '@deepseek-ai/dsh-tool-ask-user'
+          - id: tool-todo
+            name: '@deepseek-ai/dsh-tool-todo'
+            config:
+              allowParallelInProgress: true
+          - id: tool-web
+            name: '@deepseek-ai/dsh-tool-web'
+            config:
+              fetch: true
+              searchTimeoutMs: 60000
+          - id: tool-plugin-manager
+            name: '@deepseek-ai/dsh-plugin-manager/tools'
+            disabled: !!js "!ctx.get('profileContext')"
+          - id: tool-plugin-market
+            name: '@deepseek-ai/dsh-plugin-market/tools'
+            disabled: true

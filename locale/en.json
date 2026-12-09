@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Flutter Cross-platform",
+    "description": "Five Flutter skills (daily dev, UI, testing, release, HarmonyOS) plus a Flutter agent preset; the preset bundles the Dart MCP and harmonyos-mcp, and the skills are visible from every preset.",
+    "detail": "docs/DETAIL.md"
+  }
+}
